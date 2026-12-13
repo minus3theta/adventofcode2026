@@ -1,0 +1,25 @@
+use itertools::Itertools;
+
+use adventofcode2026::lines;
+
+fn shortest_cycle(s: &str) -> usize {
+    for cycle in 1_usize.. {
+        if (0..=cycle).all(|offset| {
+            s.chars()
+                .skip(offset)
+                .step_by(cycle)
+                .filter(|&c| c != '?')
+                .all_equal()
+        }) {
+            return cycle;
+        }
+    }
+    unreachable!();
+}
+
+fn main() -> anyhow::Result<()> {
+    let input = lines()?.concat();
+    let ans = shortest_cycle(&input);
+    println!("{ans}");
+    Ok(())
+}
