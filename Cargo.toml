@@ -6,3 +6,5 @@ edition = "2024"
 [dependencies]
 anyhow = "1.0.105"
 itertools = "0.15.0"
+nalgebra = "0.35.0"
+num = "0.4.3"
