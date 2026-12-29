@@ -57,8 +57,11 @@ fn a_star(field: &[&[u8]], start: Vec<(usize, usize)>) -> usize {
     let mut dist = BTreeMap::new();
     dist.insert(start.clone(), 0);
     let mut queue = BinaryHeap::from([(Reverse(0), start)]);
-    while let Some(ps) = queue.pop() {
-        let d = dist[&ps];
+    while let Some((Reverse(d), ps)) = queue.pop() {
+        let d0 = dist[&ps];
+        if d > d0 {
+            continue;
+        }
         for &(di, dj) in &DIRS {
             let qs = ps
                 .iter()
@@ -78,7 +81,7 @@ fn a_star(field: &[&[u8]], start: Vec<(usize, usize)>) -> usize {
             use std::collections::btree_map::Entry;
             if let Entry::Vacant(e) = dist.entry(qs.clone()) {
                 e.insert(d + 1);
-                queue.push(qs);
+                queue.push((Reverse(d + 1), qs));
             }
         }
     }
