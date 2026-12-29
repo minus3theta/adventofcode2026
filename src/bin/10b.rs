@@ -25,7 +25,7 @@ fn solve(field: &[String]) -> usize {
         shortest_path(&field, &mut dist_from_shelter, s);
     }
     let robots = find_targets(b'@');
-    a_star(&field, robots)
+    a_star(&field, &dist_from_shelter, robots, shelters)
 }
 
 const DIRS: [(usize, usize); 4] = [(0, 1), (1, 0), (0, !0), (!0, 0)];
@@ -53,15 +53,24 @@ fn estimate(dist_from_shelter: &Vec<Vec<Option<usize>>>, ps: &Vec<(usize, usize)
         .unwrap()
 }
 
-fn a_star(field: &[&[u8]], start: Vec<(usize, usize)>) -> usize {
-    let mut dist = BTreeMap::new();
-    dist.insert(start.clone(), 0);
-    let mut queue = BinaryHeap::from([(Reverse(0), start)]);
-    while let Some((Reverse(d), ps)) = queue.pop() {
-        let d0 = dist[&ps];
-        if d > d0 {
+fn a_star(
+    field: &[&[u8]],
+    dist_from_shelter: &Vec<Vec<Option<usize>>>,
+    start: Vec<(usize, usize)>,
+    goal: Vec<(usize, usize)>,
+) -> usize {
+    let mut fs = BTreeMap::new();
+    let f_start = estimate(dist_from_shelter, &start);
+    fs.insert(start.clone(), f_start);
+    let mut queue = BinaryHeap::from([(Reverse(f_start), start)]);
+    while let Some((Reverse(f), ps)) = queue.pop() {
+        if ps == goal {
+            return dbg!(fs[&ps]);
+        }
+        if f > fs[&ps] {
             continue;
         }
+        let g = f - estimate(dist_from_shelter, &ps);
         for &(di, dj) in &DIRS {
             let qs = ps
                 .iter()
@@ -75,13 +84,21 @@ fn a_star(field: &[&[u8]], start: Vec<(usize, usize)>) -> usize {
                     }
                 })
                 .collect_vec();
-            if qs.iter().all(|&(ni, nj)| field[ni][nj] == b'S') {
-                return dbg!(d + 1);
-            }
             use std::collections::btree_map::Entry;
-            if let Entry::Vacant(e) = dist.entry(qs.clone()) {
-                e.insert(d + 1);
-                queue.push((Reverse(d + 1), qs));
+            match fs.entry(qs.clone()) {
+                Entry::Vacant(e) => {
+                    let f_q = g + 1 + estimate(dist_from_shelter, &qs);
+                    e.insert(f_q);
+                    queue.push((Reverse(f_q), qs));
+                }
+                Entry::Occupied(mut occupied_entry) => {
+                    let x = *occupied_entry.get();
+                    let f_q = g + 1 + estimate(dist_from_shelter, &qs);
+                    if f_q < x {
+                        occupied_entry.insert(f_q);
+                        queue.push((Reverse(f_q), qs));
+                    }
+                }
             }
         }
     }
